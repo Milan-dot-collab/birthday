@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Birthday Wish Card</title>
+<style>
+  :root{
+    --bg:#fff7f0;
+    --card:#fff;
+    --accent:#ff6b6b;
+    --muted:#6b6b6b;
+  }
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;}
+  body{
+    background: linear-gradient(180deg,#fff7f0 0%, #ffeef0 100%);
+    display:flex;align-items:center;justify-content:center;padding:20px;
+  }
+
+  .preview{
+    width:100%;
+    max-width:720px;
+    background:var(--card);
+    border-radius:20px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.12);
+    overflow:hidden;
+    position:relative;
+    padding:36px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .card {
+    width:100%;
+    max-width:640px;
+    background:transparent;
+    border-radius:12px;
+    text-align:center;
+    padding:28px 22px;
+    position:relative;
+  }
+
+  h1{
+    margin:0;
+    font-size:36px;
+    color:var(--accent);
+    text-shadow:0 1px 0 rgba(255,255,255,0.6);
+  }
+  .to {
+    font-size:18px;
+    color:var(--muted);
+    margin-bottom:6px;
+  }
+  .message{
+    font-size:18px;
+    color:#333;
+    margin-top:12px;
+    min-height:70px;
+    line-height:1.5;
+  }
+  .typed {
+    display:inline-block;
+    border-right:2px solid rgba(0,0,0,0.12);
+    padding-right:6px;
+    white-space:pre-wrap;
+  }
+  button{
+    background:var(--accent);
+    color:white;
+    border:0;
+    padding:10px 14px;
+    border-radius:10px;
+    font-weight:600;
+    cursor:pointer;
+    margin:6px;
+  }
+  .secondary{
+    background:#f6f6f6;
+    color:#333;
+    border:1px solid #eee;
+  }
+
+  /* Balloons */
+  .balloons{
+    position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;overflow:hidden;
+  }
+  .balloon{
+    position:absolute;width:48px;height:64px;border-radius:50% 50% 48% 48%;
+    transform-origin:50% 100%;opacity:0.95;
+    animation:floatUp linear infinite;
+  }
+  .balloon::after{
+    content:"";position:absolute;left:50%;bottom:-12px;width:2px;height:12px;background:rgba(0,0,0,0.06);
+    transform:translateX(-50%);
+  }
+  @keyframes floatUp{
+    0%{transform:translateY(110%) rotate(0deg);opacity:0}
+    5%{opacity:1}
+    100%{transform:translateY(-40%) rotate(360deg);opacity:1}
+  }
+
+  /* Confetti */
+  canvas.confetti{
+    position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;
+  }
+
+  footer{
+    font-size:12px;
+    color:#777;
+    margin-top:12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="preview" id="preview">
+  <canvas class="confetti" id="confetti"></canvas>
+  <div class="balloons" id="balloons"></div>
+
+  <div class="card" id="card">
+    <div class="to" id="toText">To: <strong id="namePreview">Yaiphabi</strong></div>
+    <h1 id="headline">Happy Birthday!</h1>
+    <div class="message" id="messagePreview">
+      <span class="typed" id="typedText">Happy Birthday, Yaiphabi! 🎉💖 You’re the sweetest sister anyone could ask for — always caring, cheerful, and full of positive vibes. I hope your day is as beautiful and bright as your smile! 💐✨ Keep shining, keep laughing, and may all your dreams come true. Love you loads, sis! 💕🎂
+
+— With lots of love, Brendon 💝</span>
+    </div>
+    <div style="margin-top:18px">
+      <button id="celebrateBtn">Celebrate 🎉</button>
+    </div>
+    <footer>Enjoy your day and spread smiles 💖</footer>
+  </div>
+</div>
+
+<audio id="audioPlayer" src="happy_birthday.mp3" preload="none"></audio>
+
+<script>
+  // 🎉 Show alert when page loads
+  window.onload = function() {
+    alert("🎉 Happy Birthday Yaiphabi! 🎂");
+  };
+
+  const namePreview = document.getElementById('namePreview');
+  const headlineEl = document.getElementById('headline');
+  const typedTextEl = document.getElementById('typedText');
+  const celebrateBtn = document.getElementById('celebrateBtn');
+  const confettiCanvas = document.getElementById('confetti');
+  const balloonsContainer = document.getElementById('balloons');
+  const audioPlayer = document.getElementById('audioPlayer');
+
+  // Confetti setup
+  const ctx = confettiCanvas.getContext('2d');
+  let confettiParticles = [];
+  function resizeCanvas(){
+    confettiCanvas.width = confettiCanvas.clientWidth * devicePixelRatio;
+    confettiCanvas.height = confettiCanvas.clientHeight * devicePixelRatio;
+    ctx.scale(devicePixelRatio, devicePixelRatio);
+  }
+  function random(min, max){ return Math.random()*(max-min)+min; }
+
+  function createConfetti(x=null, y=null, count=80){
+    const rect = confettiCanvas.getBoundingClientRect();
+    const cx = x===null ? rect.width/2 : x;
+    const cy = y===null ? rect.height/3 : y;
+    for(let i=0;i<count;i++){
+      confettiParticles.push({
+        x: cx + random(-40,40),
+        y: cy + random(-10,10),
+        vx: random(-6,6),
+        vy: random(-10,-1),
+        r: random(6,10),
+        color: ['#ff6b6b','#ffd93d','#6ee7b7','#6b8cff','#ff8ed4'][Math.floor(random(0,5))],
+        rot: random(0,360),
+        rotSpeed: random(-8,8),
+        life: random(60,130)
+      });
+    }
+  }
+  function updateConfetti(){
+    ctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+    for(let i=confettiParticles.length-1;i>=0;i--){
+      const p = confettiParticles[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.rot += p.rotSpeed; p.life--;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.r/2, -p.r/2, p.r, p.r*0.6);
+      ctx.restore();
+      if(p.y > confettiCanvas.clientHeight + 50 || p.life <=0) confettiParticles.splice(i,1);
+    }
+    requestAnimationFrame(updateConfetti);
+  }
+  resizeCanvas();
+  updateConfetti();
+  window.addEventListener('resize', resizeCanvas);
+
+  // Balloons
+  function addBalloon(){
+    const b = document.createElement('div');
+    b.className = 'balloon';
+    const w = Math.floor(random(36,90));
+    b.style.width = w+'px';
+    b.style.height = Math.floor(w*1.25)+'px';
+    b.style.left = random(4,92) + '%';
+    b.style.animationDuration = Math.floor(random(8,20)) + 's';
+    b.style.background = ['#ff6b6b','#ffd93d','#6ee7b7','#6b8cff','#ff8ed4'][Math.floor(random(0,5))];
+    balloonsContainer.appendChild(b);
+    setTimeout(()=> b.remove(), 22000);
+  }
+  for(let i=0;i<5;i++){ setTimeout(()=>addBalloon(), i*500) }
+
+  // Typing animation
+  function typeText(el, text, speed=28){
+    el.textContent = '';
+    let i = 0;
+    const timer = setInterval(()=>{
+      el.textContent = text.slice(0, i+1);
+      i++;
+      if(i >= text.length) clearInterval(timer);
+    }, speed);
+  }
+
+  // Celebrate
+  celebrateBtn.addEventListener('click', ()=>{
+    typeText(typedTextEl, "Happy Birthday, Yaiphabi! 🎉💖 You’re the sweetest sister anyone could ask for — always caring, cheerful, and full of positive vibes. I hope your day is as beautiful and bright as your smile! 💐✨ Keep shining, keep laughing, and may all your dreams come true. Love you loads, sis! 💕🎂                                                                            — With lots of love, Brendon 💝");
+   
+    createConfetti();
+    for(let i=0;i<8;i++) setTimeout(()=>addBalloon(), i*150);
+    try { audioPlayer.play().catch(()=>{}); } catch(e){}
+    headlineEl.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],
+      {duration:700,iterations:1,easing:'ease-out'});
+  });
+</script>
+</body>
+</html>
